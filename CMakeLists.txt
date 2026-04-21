@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 4.0)
+project(Chess)
+
+set(CMAKE_CXX_STANDARD 17)
+
+add_subdirectory(lib/raylib)
+
+add_executable(Chess src/main.cpp
+        src/ChessHandler.cpp
+        src/ChessHandler.h
+)
+
+target_link_libraries(Chess PUBLIC raylib)
+
+target_include_directories(Chess PUBLIC
+    lib/chessLib/include
+)
