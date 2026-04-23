@@ -6,9 +6,10 @@
 
 class ChessHandler {
 public:
-	ChessHandler(Vector2 pos, Vector2 size);
+	ChessHandler(Rectangle rec);
 	~ChessHandler();
 
+	void PollInput();
 	void DrawCurrentBoard();
 
 	void SetBoard(chess::Board* newBoard) {board = *newBoard;}
@@ -16,8 +17,8 @@ public:
 	chess::Board& GetBoard() {return board;}
 private:
 	chess::Board board;
-	std::map<char, Texture2D> pieceTextures;
+	std::map<chess::Piece, Texture2D> pieceTextures;
 
-	Vector2 pos;
-	Vector2 size;
+	Rectangle rectangle;
+	chess::Square* selectedSquare;
 };
