@@ -36,6 +36,8 @@ Rectangle ChessHandler::getSquareRect(const chess::Square &square) {
 }
 
 
+std::vector<chess::Square> legals;
+
 void ChessHandler::PollInput() {
 	if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
 		Vector2 pos = GetMousePosition();
@@ -46,22 +48,42 @@ void ChessHandler::PollInput() {
 			chess::Square square = chess::Square(file, rank);
 
 			if (selectedSquare) {
-				if (square == *selectedSquare) {
-					delete selectedSquare;
-					selectedSquare = nullptr;
-					return;
-				}
+				chess::Square selected = *selectedSquare;
 				delete selectedSquare;
 				selectedSquare = nullptr;
+
+				//clicked the selected square
+				if (square == selected) {
+					legals.clear();
+					return;
+				}
+
+				//clicked a legal move
+				if (std::find(legals.begin(), legals.end(), square) != legals.end()) {
+					board.makeMove(chess::Move::make(selected, square));
+
+					legals.clear();
+					return;
+				}
 			}
 
 			if (board.at(square) != chess::Piece::NONE) {
 				selectedSquare = new chess::Square(square);
+
+				legals.clear();
+
+				chess::Movelist movelist;
+				chess::movegen::legalmoves(movelist, board);
+
+				for (chess::Move move : movelist) {
+				if (move.from() == square) {
+						legals.push_back(move.to());
+					}
+				}
 			}
 		}
 	}
 }
-
 
 void ChessHandler::DrawCurrentBoard() {
 
@@ -81,14 +103,9 @@ void ChessHandler::DrawCurrentBoard() {
 
 	if (selectedSquare) {
 		DrawRectangleRec(getSquareRect(*selectedSquare), {255, 255, 0, 128});
+	}
 
-		chess::Movelist legals;
-		chess::movegen::legalmoves(legals, board);
-
-		for (chess::Move move : legals) {
-			if (move.from() == *selectedSquare) {
-				DrawRectangleRec(getSquareRect(move.to()), {255, 0, 255, 128});
-			}
-		}
+	for (chess::Square square : legals) {
+		DrawRectangleRec(getSquareRect(square), {255, 0, 255, 128});
 	}
 }
