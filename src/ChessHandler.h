@@ -19,6 +19,8 @@ private:
 	chess::Board board;
 	std::map<chess::Piece, Texture2D> pieceTextures;
 
-	Rectangle rectangle;
+	Rectangle boardRec;
 	chess::Square* selectedSquare;
+
+	Rectangle getSquareRect(const chess::Square &square);
 };

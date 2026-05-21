@@ -3,7 +3,7 @@
 #include <raymath.h>
 
 ChessHandler::ChessHandler(const Rectangle rec)
-	: rectangle(rec) {
+	: boardRec(rec) {
 	board = chess::Board();
 	selectedSquare = nullptr;
 	pieceTextures = {
@@ -28,13 +28,21 @@ ChessHandler::~ChessHandler() {
 	}
 }
 
+Rectangle ChessHandler::getSquareRect(const chess::Square &square) {
+	const float width = boardRec.width/8;
+	const float heigh = boardRec.height/8;
+
+	return Rectangle(boardRec.x + square.file() * width, boardRec.y + (7 - square.rank()) * heigh, width, heigh);
+}
+
+
 void ChessHandler::PollInput() {
 	if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
 		Vector2 pos = GetMousePosition();
-		if (CheckCollisionPointRec(pos, rectangle)) {
-			Vector2 posOnBoard = Vector2Subtract(pos, {rectangle.x, rectangle.y});
-			chess::File file = floor(posOnBoard.x * 8 / rectangle.width);
-			chess::Rank rank = 7 - floor(posOnBoard.y * 8 / rectangle.height);
+		if (CheckCollisionPointRec(pos, boardRec)) {
+			Vector2 posOnBoard = Vector2Subtract(pos, {boardRec.x, boardRec.y});
+			chess::File file = floor(posOnBoard.x * 8 / boardRec.width);
+			chess::Rank rank = 7 - floor(posOnBoard.y * 8 / boardRec.height);
 			chess::Square square = chess::Square(file, rank);
 
 			if (selectedSquare) {
@@ -56,25 +64,31 @@ void ChessHandler::PollInput() {
 
 
 void ChessHandler::DrawCurrentBoard() {
-	const int posX = static_cast<int>(rectangle.x);
-	const int posY = static_cast<int>(rectangle.y);
-	const int width = static_cast<int>(rectangle.width/8);
-	const int heigh = static_cast<int>(rectangle.height/8);
 
-	for (int y = 0; y < 8; y++) {
-		for (int x = 0; x < 8; x++) {
-			DrawRectangle(x*width + posX, y*heigh + posY, width, heigh, (x+y)%2 == 0 ? BEIGE : BROWN);
+	for (chess::Square square = 0; square < 64; ++square) {
+		Rectangle rec = getSquareRect(square);
+		
+		DrawRectangleRec(rec, square.is_light()? BEIGE : BROWN);
 
-			chess::Piece piece = board.at(chess::Square(static_cast<chess::File>(x),7 - y ));
-			if (piece != chess::Piece::NONE) {
-				Texture2D pieceTexture = pieceTextures.at(piece);
-				pieceTexture.width = static_cast<int>(width * 0.8);
-				pieceTexture.height = static_cast<int>(heigh * 0.8);
-				DrawTexture(pieceTexture, posX + x*width + static_cast<int>(width * 0.1), posY + y*heigh + static_cast<int>(heigh * 0.1), WHITE);
-			}
+		if (chess::Piece piece = board.at(square); piece != chess::Piece::NONE) {
+			Texture2D pieceTexture = pieceTextures.at(piece);
+			
+			pieceTexture.width = static_cast<int>(rec.width * 0.8);
+			pieceTexture.height = static_cast<int>(rec.height * 0.8);
+			DrawTexture(pieceTexture, rec.x + static_cast<int>(rec.width * 0.1), rec.y + static_cast<int>(rec.height * 0.1), WHITE);
 		}
 	}
+
 	if (selectedSquare) {
-		DrawRectangle(posX + selectedSquare->file() * width, posY + (7 - selectedSquare->rank()) * heigh, width, heigh, {255, 255, 0, 128});
+		DrawRectangleRec(getSquareRect(*selectedSquare), {255, 255, 0, 128});
+
+		chess::Movelist legals;
+		chess::movegen::legalmoves(legals, board);
+
+		for (chess::Move move : legals) {
+			if (move.from() == *selectedSquare) {
+				DrawRectangleRec(getSquareRect(move.to()), {255, 0, 255, 128});
+			}
+		}
 	}
 }
