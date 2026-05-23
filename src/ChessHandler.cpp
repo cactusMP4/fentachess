@@ -36,7 +36,7 @@ Rectangle ChessHandler::getSquareRect(const chess::Square &square) {
 }
 
 
-std::vector<chess::Square> legals;
+std::vector<chess::Move> legals;
 
 void ChessHandler::PollInput() {
 	if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
@@ -59,11 +59,13 @@ void ChessHandler::PollInput() {
 				}
 
 				//clicked a legal move
-				if (std::find(legals.begin(), legals.end(), square) != legals.end()) {
-					board.makeMove(chess::Move::make(selected, square));
+				for (chess::Move move : legals) {
+					if (move.to() == square) {
+						board.makeMove(move);
 
-					legals.clear();
-					return;
+						legals.clear();
+						return;
+					}
 				}
 			}
 
@@ -77,7 +79,7 @@ void ChessHandler::PollInput() {
 
 				for (chess::Move move : movelist) {
 				if (move.from() == square) {
-						legals.push_back(move.to());
+						legals.push_back(move);
 					}
 				}
 			}
@@ -105,7 +107,7 @@ void ChessHandler::DrawCurrentBoard() {
 		DrawRectangleRec(getSquareRect(*selectedSquare), {255, 255, 0, 128});
 	}
 
-	for (chess::Square square : legals) {
-		DrawRectangleRec(getSquareRect(square), {255, 0, 255, 128});
+	for (chess::Move move : legals) {
+		DrawRectangleRec(getSquareRect(move.to()), {255, 0, 255, 128});
 	}
 }
