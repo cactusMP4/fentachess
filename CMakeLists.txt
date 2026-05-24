@@ -8,6 +8,8 @@ add_subdirectory(lib/raylib)
 add_executable(Chess src/main.cpp
         src/ChessHandler.cpp
         src/ChessHandler.h
+        src/UCIEngine.cpp
+        src/UCIEngine.h
 )
 
 target_link_libraries(Chess PUBLIC raylib)

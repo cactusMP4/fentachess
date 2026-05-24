@@ -6,6 +6,7 @@ ChessHandler::ChessHandler(const Rectangle rec)
 	: boardRec(rec) {
 	board = chess::Board();
 	selectedSquare = nullptr;
+	engine = new UCIEngine();
 	pieceTextures = {
 		{chess::Piece::WHITEPAWN,   LoadTexture("assets/Piece.png")},
 		{chess::Piece::WHITEKNIGHT, LoadTexture("assets/Piece.png")},
@@ -62,6 +63,7 @@ void ChessHandler::PollInput() {
 				for (chess::Move move : legals) {
 					if (move.to() == square) {
 						board.makeMove(move);
+						board.makeMove(engine->BestMove(board, 20));
 
 						legals.clear();
 						return;
@@ -96,9 +98,9 @@ void ChessHandler::DrawCurrentBoard() {
 
 		if (chess::Piece piece = board.at(square); piece != chess::Piece::NONE) {
 			Texture2D pieceTexture = pieceTextures.at(piece);
-			
-			pieceTexture.width = static_cast<int>(rec.width * 0.8);
-			pieceTexture.height = static_cast<int>(rec.height * 0.8);
+
+			pieceTexture.width = rec.width * 0.8;
+			pieceTexture.height = rec.height * 0.8;
 			DrawTexture(pieceTexture, rec.x + static_cast<int>(rec.width * 0.1), rec.y + static_cast<int>(rec.height * 0.1), WHITE);
 		}
 	}
