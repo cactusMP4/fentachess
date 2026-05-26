@@ -1,9 +1,11 @@
 #include "UCIEngine.h"
 
 #include <string>
+#include <thread>
 #include <unistd.h>
 
-UCIEngine::UCIEngine() {
+UCIEngine::UCIEngine(const char* path, int depth):
+	depth(depth) {
 	int pipeTo[2];
 	int pipeFrom[2];
 
@@ -17,7 +19,7 @@ UCIEngine::UCIEngine() {
 		close(pipeTo[1]);
 		close(pipeFrom[0]);
 
-		execl("./uci/stockfish", "./uci/stockfish", nullptr);
+		execl(path, path, nullptr);
 
 		perror("execl failed");
 	}
@@ -45,7 +47,7 @@ UCIEngine::~UCIEngine() {
 	fclose(engineOut);
 }
 
-chess::Move UCIEngine::BestMove(const chess::Board& board, int depth) {
+chess::Move UCIEngine::BestMove(const chess::Board& board) {
 	fprintf(engineIn, ("position fen " + board.getFen() + "\n").c_str());
 	fflush(engineIn);
 
@@ -68,3 +70,9 @@ chess::Move UCIEngine::BestMove(const chess::Board& board, int depth) {
 	return chess::Move::NO_MOVE;
 }
 
+
+
+void UCIEngine::NewGame() {
+	fprintf(engineIn, "ucinewgamee");
+	fflush(engineIn);
+}

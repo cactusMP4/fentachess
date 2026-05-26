@@ -1,26 +1,31 @@
 #include "ChessHandler.h"
 
 #include <raymath.h>
+#include <thread>
+
+std::vector<chess::Move> legals;
 
 ChessHandler::ChessHandler(const Rectangle rec)
 	: boardRec(rec) {
 	board = chess::Board();
 	selectedSquare = nullptr;
-	engine = new UCIEngine();
+	opponent = Engine;
+	engine = new UCIEngine("./uci/stockfish");
+	playerColor = 0;
 	pieceTextures = {
-		{chess::Piece::WHITEPAWN,   LoadTexture("assets/Piece.png")},
-		{chess::Piece::WHITEKNIGHT, LoadTexture("assets/Piece.png")},
-		{chess::Piece::WHITEBISHOP, LoadTexture("assets/Piece.png")},
-		{chess::Piece::WHITEROOK,   LoadTexture("assets/Piece.png")},
-		{chess::Piece::WHITEQUEEN,  LoadTexture("assets/Piece.png")},
-		{chess::Piece::WHITEKING,   LoadTexture("assets/Neco.png")},
+		{chess::Piece::WHITEPAWN,   LoadTexture("assets/P.png")},
+		{chess::Piece::WHITEKNIGHT, LoadTexture("assets/N.png")},
+		{chess::Piece::WHITEBISHOP, LoadTexture("assets/B.png")},
+		{chess::Piece::WHITEROOK,   LoadTexture("assets/R.png")},
+		{chess::Piece::WHITEQUEEN,  LoadTexture("assets/Q.png")},
+		{chess::Piece::WHITEKING,   LoadTexture("assets/K.png")},
 
-		{chess::Piece::BLACKPAWN,   LoadTexture("assets/PieceB.png")},
-		{chess::Piece::BLACKKNIGHT, LoadTexture("assets/PieceB.png")},
-		{chess::Piece::BLACKBISHOP, LoadTexture("assets/PieceB.png")},
-		{chess::Piece::BLACKROOK,   LoadTexture("assets/PieceB.png")},
-		{chess::Piece::BLACKQUEEN,  LoadTexture("assets/PieceB.png")},
-		{chess::Piece::BLACKKING,   LoadTexture("assets/NecoB.png")},
+		{chess::Piece::BLACKPAWN,   LoadTexture("assets/p.png")},
+		{chess::Piece::BLACKKNIGHT, LoadTexture("assets/n.png")},
+		{chess::Piece::BLACKBISHOP, LoadTexture("assets/b.png")},
+		{chess::Piece::BLACKROOK,   LoadTexture("assets/r.png")},
+		{chess::Piece::BLACKQUEEN,  LoadTexture("assets/q.png")},
+		{chess::Piece::BLACKKING,   LoadTexture("assets/k.png")},
 	};
 }
 ChessHandler::~ChessHandler() {
@@ -36,8 +41,53 @@ Rectangle ChessHandler::getSquareRect(const chess::Square &square) {
 	return Rectangle(boardRec.x + square.file() * width, boardRec.y + (7 - square.rank()) * heigh, width, heigh);
 }
 
+void ChessHandler::SetBoard(const chess::Board &newBoard) {
+	board = newBoard;
+	engine->NewGame();
+}
 
-std::vector<chess::Move> legals;
+void ChessHandler::updateLegals() {
+	legals.clear();
+
+	if (selectedSquare) {
+		if (board.at(*selectedSquare).color() == playerColor || opponent == Offline) {
+			chess::Movelist movelist;
+			chess::movegen::legalmoves(movelist, board);
+
+			for (chess::Move move : movelist) {
+				if (move.from() == *selectedSquare) {
+					legals.push_back(move);
+				}
+			}
+		}
+	}
+
+}
+
+void ChessHandler::MakeMove(const chess::Move& move) {
+	if (!board.isLegal(move)) {
+		TraceLog(LOG_ERROR, "tried to play illegal move");
+		return;
+	}
+
+	board.makeMove(move);
+	updateLegals();
+
+	chess::Color side = board.sideToMove();
+
+	if (opponent == Engine || side != playerColor) {
+		if (!engine) {
+			TraceLog(LOG_ERROR, "opponent is set to Engine but engine is nullptr");
+			return;
+		}
+
+		std::thread([&]() {
+			board.makeMove(engine->BestMove(board));
+			updateLegals();
+		}).detach();
+
+	}
+}
 
 void ChessHandler::PollInput() {
 	if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
@@ -49,42 +99,25 @@ void ChessHandler::PollInput() {
 			chess::Square square = chess::Square(file, rank);
 
 			if (selectedSquare) {
-				chess::Square selected = *selectedSquare;
 				delete selectedSquare;
 				selectedSquare = nullptr;
-
-				//clicked the selected square
-				if (square == selected) {
-					legals.clear();
-					return;
-				}
 
 				//clicked a legal move
 				for (chess::Move move : legals) {
 					if (move.to() == square) {
-						board.makeMove(move);
-						board.makeMove(engine->BestMove(board, 20));
-
-						legals.clear();
+						MakeMove(move);
 						return;
 					}
 				}
+
+				updateLegals();
 			}
 
 			if (board.at(square) != chess::Piece::NONE) {
 				selectedSquare = new chess::Square(square);
-
-				legals.clear();
-
-				chess::Movelist movelist;
-				chess::movegen::legalmoves(movelist, board);
-
-				for (chess::Move move : movelist) {
-				if (move.from() == square) {
-						legals.push_back(move);
-					}
-				}
+				updateLegals();
 			}
+
 		}
 	}
 }
@@ -99,9 +132,9 @@ void ChessHandler::DrawCurrentBoard() {
 		if (chess::Piece piece = board.at(square); piece != chess::Piece::NONE) {
 			Texture2D pieceTexture = pieceTextures.at(piece);
 
-			pieceTexture.width = rec.width * 0.8;
-			pieceTexture.height = rec.height * 0.8;
-			DrawTexture(pieceTexture, rec.x + static_cast<int>(rec.width * 0.1), rec.y + static_cast<int>(rec.height * 0.1), WHITE);
+			pieceTexture.width = rec.width;
+			pieceTexture.height = rec.height;
+			DrawTexture(pieceTexture, rec.x, rec.y, WHITE);
 		}
 	}
 
@@ -112,4 +145,9 @@ void ChessHandler::DrawCurrentBoard() {
 	for (chess::Move move : legals) {
 		DrawRectangleRec(getSquareRect(move.to()), {255, 0, 255, 128});
 	}
+}
+
+void ChessHandler::Update() {
+	PollInput();
+	DrawCurrentBoard();
 }

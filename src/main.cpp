@@ -5,15 +5,14 @@
 
 
 int main() {
-	InitWindow(500, 500, "Chess");
+	InitWindow(750, 750, "Chess");
 
-	auto* Chess = new ChessHandler({0, 0, 500, 500});
+	auto* Chess = new ChessHandler({0, 0, 750, 750});
 
 	while (!WindowShouldClose()) {
 		BeginDrawing();
 		ClearBackground(BLACK);
-		Chess->PollInput();
-		Chess->DrawCurrentBoard();
+		Chess->Update();
 		EndDrawing();
 	}
 
