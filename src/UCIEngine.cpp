@@ -107,8 +107,7 @@ UCIEngine::~UCIEngine() {
 
 
 chess::Move UCIEngine::BestMove(const chess::Board& board) {
-	std::string fen = board.getFen();
-	fprintf(engineIn, "position fen rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1\n");
+	fprintf(engineIn, "position fen %s\n", board.getFen().c_str());
 	fflush(engineIn);
 
 	fprintf(engineIn, "go depth %d\n", depth);
