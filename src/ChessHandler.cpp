@@ -10,22 +10,26 @@ ChessHandler::ChessHandler(const Rectangle rec)
 	board = chess::Board();
 	selectedSquare = nullptr;
 	opponent = Engine;
+#ifdef _MSC_VER
+	engine = new UCIEngine("./uci/stockfish.exe");
+#else
 	engine = new UCIEngine("./uci/stockfish");
+#endif
 	playerColor = 0;
 	pieceTextures = {
-		{chess::Piece::WHITEPAWN,   LoadTexture("assets/P.png")},
-		{chess::Piece::WHITEKNIGHT, LoadTexture("assets/N.png")},
-		{chess::Piece::WHITEBISHOP, LoadTexture("assets/B.png")},
-		{chess::Piece::WHITEROOK,   LoadTexture("assets/R.png")},
-		{chess::Piece::WHITEQUEEN,  LoadTexture("assets/Q.png")},
-		{chess::Piece::WHITEKING,   LoadTexture("assets/K.png")},
+		{chess::Piece::WHITEPAWN,   LoadTexture("assets/wp.png")},
+		{chess::Piece::WHITEKNIGHT, LoadTexture("assets/wn.png")},
+		{chess::Piece::WHITEBISHOP, LoadTexture("assets/wb.png")},
+		{chess::Piece::WHITEROOK,   LoadTexture("assets/wr.png")},
+		{chess::Piece::WHITEQUEEN,  LoadTexture("assets/wq.png")},
+		{chess::Piece::WHITEKING,   LoadTexture("assets/wk.png")},
 
-		{chess::Piece::BLACKPAWN,   LoadTexture("assets/p.png")},
-		{chess::Piece::BLACKKNIGHT, LoadTexture("assets/n.png")},
-		{chess::Piece::BLACKBISHOP, LoadTexture("assets/b.png")},
-		{chess::Piece::BLACKROOK,   LoadTexture("assets/r.png")},
-		{chess::Piece::BLACKQUEEN,  LoadTexture("assets/q.png")},
-		{chess::Piece::BLACKKING,   LoadTexture("assets/k.png")},
+		{chess::Piece::BLACKPAWN,   LoadTexture("assets/bp.png")},
+		{chess::Piece::BLACKKNIGHT, LoadTexture("assets/bn.png")},
+		{chess::Piece::BLACKBISHOP, LoadTexture("assets/bb.png")},
+		{chess::Piece::BLACKROOK,   LoadTexture("assets/br.png")},
+		{chess::Piece::BLACKQUEEN,  LoadTexture("assets/bq.png")},
+		{chess::Piece::BLACKKING,   LoadTexture("assets/bk.png")},
 	};
 }
 ChessHandler::~ChessHandler() {
@@ -38,7 +42,8 @@ Rectangle ChessHandler::getSquareRect(const chess::Square &square) {
 	const float width = boardRec.width/8;
 	const float heigh = boardRec.height/8;
 
-	return Rectangle(boardRec.x + square.file() * width, boardRec.y + (7 - square.rank()) * heigh, width, heigh);
+	Rectangle rec = { boardRec.x + square.file() * width, boardRec.y + (7 - square.rank()) * heigh, width, heigh };
+	return rec;
 }
 
 void ChessHandler::SetBoard(const chess::Board &newBoard) {

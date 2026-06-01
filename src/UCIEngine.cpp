@@ -1,11 +1,68 @@
 #include "UCIEngine.h"
 
 #include <string>
-#include <thread>
+
+
+
+#ifdef _MSC_VER
+
+#include <windows.h>
+#include <fcntl.h>
+#include <io.h>
+
+#else
+
 #include <unistd.h>
 
-UCIEngine::UCIEngine(const char* path, int depth):
+#endif
+
+UCIEngine::UCIEngine(const char* path, int depth) :
 	depth(depth) {
+
+#ifdef _MSC_VER
+	HANDLE childStdInRead;
+	HANDLE childStdInWrite;
+
+	HANDLE childStdOutRead;
+	HANDLE childStdOutWrite;
+
+	SECURITY_ATTRIBUTES sa{};
+	sa.nLength = sizeof(sa);
+	sa.bInheritHandle = TRUE;
+
+	CreatePipe(
+		&childStdOutRead,
+		&childStdOutWrite,
+		&sa,
+		0
+	);
+
+	CreatePipe(
+		&childStdInRead,
+		&childStdInWrite,
+		&sa,
+		0
+	);
+
+	STARTUPINFOA si{};
+	si.cb = sizeof(si);
+
+	si.dwFlags |= STARTF_USESTDHANDLES;
+
+	si.hStdInput = childStdInRead;
+	si.hStdOutput = childStdOutWrite;
+
+	PROCESS_INFORMATION pi{};
+
+	CreateProcessA(nullptr, (LPSTR)path, nullptr, nullptr, TRUE, 0, nullptr, nullptr, &si, &pi);
+
+	CloseHandle(childStdInRead);
+	CloseHandle(childStdOutWrite);
+
+	engineOut = _fdopen(_open_osfhandle((intptr_t)childStdOutRead, _O_RDONLY), "r");
+	engineIn = _fdopen(_open_osfhandle((intptr_t)childStdInWrite, _O_WRONLY), "w");
+#else
+
 	int pipeTo[2];
 	int pipeFrom[2];
 
@@ -29,6 +86,7 @@ UCIEngine::UCIEngine(const char* path, int depth):
 
 	engineIn = fdopen(pipeTo[1], "w");
 	engineOut = fdopen(pipeFrom[0], "r");
+#endif
 
 	fprintf(engineIn, "uci\n");
 	fflush(engineIn);
@@ -47,8 +105,10 @@ UCIEngine::~UCIEngine() {
 	fclose(engineOut);
 }
 
+
 chess::Move UCIEngine::BestMove(const chess::Board& board) {
-	fprintf(engineIn, ("position fen " + board.getFen() + "\n").c_str());
+	std::string fen = board.getFen();
+	fprintf(engineIn, "position fen rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1\n");
 	fflush(engineIn);
 
 	fprintf(engineIn, "go depth %d\n", depth);
@@ -60,7 +120,7 @@ chess::Move UCIEngine::BestMove(const chess::Board& board) {
 
 		std::string line(buffer);
 
-		if (line.starts_with("bestmove")) {
+		if (line.rfind("bestmove", 0) == 0) {
 			std::string uci = line.substr(9, line.find(' ', 9) - 9);
 			chess::Move bestMove = chess::uci::uciToMove(board, uci);
 			return bestMove;
